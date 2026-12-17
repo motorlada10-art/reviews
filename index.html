@@ -1,4 +1,270 @@
-function renderStars(count) {
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Отзывы клиентов | Автосалон LADA</title>
+  <style>
+    :root {
+      --primary: #e45020;
+      --primary-hover: #c94318;
+      --bg: #f5f6f8;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --star: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 60px;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .back-link:hover { background: #f9fafb; border-color: #d1d5db; }
+
+    .hero {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .hero h1 { font-size: 28px; margin-bottom: 6px; }
+    .hero p { color: var(--muted); font-size: 15px; }
+
+    .rating-summary {
+      text-align: center;
+      background: #fff7ed;
+      border: 1px solid #ffedd5;
+      padding: 14px 24px;
+      border-radius: 12px;
+      min-width: 140px;
+    }
+    .rating-score { font-size: 36px; font-weight: 700; color: var(--text); line-height: 1; }
+    .rating-stars { color: var(--star); font-size: 18px; margin: 4px 0; }
+    .rating-count { font-size: 13px; color: var(--muted); }
+
+    .form-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      margin-bottom: 32px;
+    }
+    .form-card h2 { font-size: 20px; margin-bottom: 16px; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 100px; }
+
+    .star-rating {
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .star-rating input { display: none; }
+    .star-rating label {
+      font-size: 32px;
+      color: #d1d5db;
+      cursor: pointer;
+      margin: 0;
+      transition: color 0.15s;
+    }
+    .star-rating label:hover,
+    .star-rating label:hover ~ label,
+    .star-rating input:checked ~ label {
+      color: var(--star);
+    }
+
+    button[type="submit"] {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button[type="submit"]:hover { background: var(--primary-hover); }
+    button[type="submit"]:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    .form-status { margin-top: 12px; font-size: 14px; font-weight: 500; }
+    .status-success { color: #059669; }
+    .status-error { color: #dc2626; }
+
+    .reviews-header {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .review-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+      transition: all 0.3s ease;
+    }
+    .review-card.highlight {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(228, 80, 32, 0.15);
+      background: #fffdfb;
+    }
+
+    .review-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .review-author { font-weight: 600; font-size: 16px; }
+    .review-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .review-stars { color: var(--star); font-size: 17px; letter-spacing: 1px; }
+    .review-text { font-size: 15px; color: #374151; white-space: pre-wrap; margin-bottom: 14px; }
+
+    .review-footer {
+      display: flex;
+      justify-content: flex-end;
+      border-top: 1px solid #f3f4f6;
+      padding-top: 10px;
+    }
+
+    .copy-btn {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .copy-btn:hover { background: #e5e7eb; }
+    .copy-btn.copied { background: #d1fae5; border-color: #6ee7b7; color: #065f46; }
+
+    .loading { text-align: center; color: var(--muted); padding: 40px 0; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <a href="#" id="backToMain" class="back-link">← Вернуться на главную</a>
+    <div style="font-weight: 700; font-size: 16px; color: var(--primary);">LADA АвтоАвангард</div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Отзывы наших клиентов</h1>
+      <p>Поделитесь впечатлениями о покупке автомобиля или обслуживании</p>
+    </div>
+    <div class="rating-summary">
+      <div class="rating-score" id="avgRating">—</div>
+      <div class="rating-stars" id="avgStars">☆☆☆☆☆</div>
+      <div class="rating-count" id="totalCount">Загрузка...</div>
+    </div>
+  </section>
+
+  <section class="form-card">
+    <h2>Оставить отзыв</h2>
+    <form id="reviewForm">
+      <div class="form-group">
+        <label>Ваша оценка</label>
+        <div class="star-rating">
+          <input type="radio" id="star5" name="rating" value="5" checked><label for="star5" title="5 звёзд">★</label>
+          <input type="radio" id="star4" name="rating" value="4"><label for="star4" title="4 звезды">★</label>
+          <input type="radio" id="star3" name="rating" value="3"><label for="star3" title="3 звезды">★</label>
+          <input type="radio" id="star2" name="rating" value="2"><label for="star2" title="2 звезды">★</label>
+          <input type="radio" id="star1" name="rating" value="1"><label for="star1" title="1 звезда">★</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="authorName">Ваше имя</label>
+        <input type="text" id="authorName" placeholder="Например, Александр" required maxlength="60">
+      </div>
+
+      <div class="form-group">
+        <label for="reviewText">Текст отзыва</label>
+        <textarea id="reviewText" placeholder="Расскажите, как всё прошло..." required maxlength="1200"></textarea>
+      </div>
+
+      <button type="submit" id="submitBtn">Опубликовать отзыв</button>
+      <div id="formStatus" class="form-status"></div>
+    </form>
+  </section>
+
+  <div class="reviews-header">Все отзывы</div>
+  <div id="reviewsList">
+    <div class="loading">Загружаем отзывы...</div>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbzquKK_bF6DbjwAtKpATkUDtH1xzjBYdqnva5tb_l5FOR1uPbzChQlf5FB-2RMEr_3IFQ/exec";
+
+  const MAIN_SITE_URL = "javascript:history.back()";
+  document.getElementById("backToMain").href = MAIN_SITE_URL;
+
+  function renderStars(count) {
     const n = Math.max(1, Math.min(5, Math.round(Number(count) || 5)));
     return "★".repeat(n) + "☆".repeat(5 - n);
   }
@@ -22,16 +288,14 @@ function renderStars(count) {
         return;
       }
 
-      // Считаем средний рейтинг
       const sum = data.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
       const avg = (sum / data.length).toFixed(1);
       document.getElementById("avgRating").textContent = avg;
       document.getElementById("avgStars").textContent = renderStars(avg);
-      document.getElementById("totalCount").textContent = На основе ${data.length} отз.;
+      document.getElementById("totalCount").textContent = `На основе ${data.length} отз.`;
 
-      // Выводим новые сверху
       const reversed = [...data].reverse();
-      listEl.innerHTML = reversed.map(r => 
+      listEl.innerHTML = reversed.map(r => `
         <article class="review-card" id="review-${escapeHtml(String(r.id))}">
           <div class="review-top">
             <div>
@@ -47,7 +311,7 @@ function renderStars(count) {
             </button>
           </div>
         </article>
-      ).join("");
+      `).join("");
 
       highlightFromHash();
     } catch (err) {
@@ -58,7 +322,7 @@ function renderStars(count) {
 
   function copyReviewLink(id, btn) {
     const baseUrl = window.location.href.split("#")[0];
-    const fullUrl = ${baseUrl}#review-${id};
+    const fullUrl = `${baseUrl}#review-${id}`;
     navigator.clipboard.writeText(fullUrl).then(() => {
       const oldText = btn.innerHTML;
       btn.innerHTML = "✓ Ссылка скопирована";
