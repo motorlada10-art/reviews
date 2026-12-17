@@ -1,0 +1,136 @@
+function renderStars(count) {
+    const n = Math.max(1, Math.min(5, Math.round(Number(count) || 5)));
+    return "★".repeat(n) + "☆".repeat(5 - n);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  async function loadReviews() {
+    const listEl = document.getElementById("reviewsList");
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+
+      if (!Array.isArray(data) || data.length === 0) {
+        listEl.innerHTML = '<div class="loading">Пока нет отзывов. Будьте первым!</div>';
+        document.getElementById("avgRating").textContent = "—";
+        document.getElementById("totalCount").textContent = "0 отзывов";
+        return;
+      }
+
+      // Считаем средний рейтинг
+      const sum = data.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+      const avg = (sum / data.length).toFixed(1);
+      document.getElementById("avgRating").textContent = avg;
+      document.getElementById("avgStars").textContent = renderStars(avg);
+      document.getElementById("totalCount").textContent = На основе ${data.length} отз.;
+
+      // Выводим новые сверху
+      const reversed = [...data].reverse();
+      listEl.innerHTML = reversed.map(r => 
+        <article class="review-card" id="review-${escapeHtml(String(r.id))}">
+          <div class="review-top">
+            <div>
+              <div class="review-author">${escapeHtml(r.name)}</div>
+              <div class="review-date">${escapeHtml(r.date)}</div>
+            </div>
+            <div class="review-stars">${renderStars(r.rating)}</div>
+          </div>
+          <div class="review-text">${escapeHtml(r.text)}</div>
+          <div class="review-footer">
+            <button type="button" class="copy-btn" onclick="copyReviewLink('${escapeHtml(String(r.id))}', this)">
+              🔗 Скопировать ссылку
+            </button>
+          </div>
+        </article>
+      ).join("");
+
+      highlightFromHash();
+    } catch (err) {
+      console.error(err);
+      listEl.innerHTML = '<div class="loading" style="color:#dc2626;">Не удалось загрузить отзывы. Попробуйте обновить страницу.</div>';
+    }
+  }
+
+  function copyReviewLink(id, btn) {
+    const baseUrl = window.location.href.split("#")[0];
+    const fullUrl = ${baseUrl}#review-${id};
+    navigator.clipboard.writeText(fullUrl).then(() => {
+      const oldText = btn.innerHTML;
+      btn.innerHTML = "✓ Ссылка скопирована";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.innerHTML = oldText;
+        btn.classList.remove("copied");
+      }, 2000);
+    }).catch(() => {
+      prompt("Скопируйте ссылку вручную:", fullUrl);
+    });
+  }
+
+  function highlightFromHash() {
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith("#review-")) return;
+    const target = document.querySelector(hash);
+    if (target) {
+      document.querySelectorAll(".review-card.highlight").forEach(el => el.classList.remove("highlight"));
+      target.classList.add("highlight");
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  window.addEventListener("hashchange", highlightFromHash);
+
+  document.getElementById("reviewForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+    const status = document.getElementById("formStatus");
+
+    const name = document.getElementById("authorName").value.trim();
+    const text = document.getElementById("reviewText").value.trim();
+    const ratingEl = document.querySelector('input[name="rating"]:checked');
+    const rating = ratingEl ? Number(ratingEl.value) : 5;
+
+    if (!name || !text) return;
+
+    btn.disabled = true;
+    btn.textContent = "Публикуем...";
+    status.textContent = "";
+    status.className = "form-status";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ name, rating, text })
+      });
+      const result = await res.json();
+
+      if (result.status === "ok") {
+        status.textContent = "Спасибо! Ваш отзыв успешно опубликован.";
+        status.className = "form-status status-success";
+        document.getElementById("reviewForm").reset();
+        document.getElementById("star5").checked = true;
+        await loadReviews();
+      } else {
+        throw new Error("Ошибка сохранения");
+      }
+    } catch (err) {
+      console.error(err);
+      status.textContent = "Произошла ошибка при отправке. Попробуйте ещё раз.";
+      status.className = "form-status status-error";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Опубликовать отзыв";
+    }
+  });
+
+  loadReviews();
+</script>
+
+</body>
+</html>
