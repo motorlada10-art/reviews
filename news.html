@@ -298,7 +298,10 @@
   }
 
   function formatText(text) {
-    return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return escapeHtml(text)
+      .replace(/\\n/g, '\n')
+      .replace(/^\*\s+/gm, '• ')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   }
 
   function formatDate(dateStr) {
